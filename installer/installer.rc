@@ -1,0 +1,4 @@
+#include <windows.h>
+
+IDI_ICON1 ICON "../app_icon.ico"
+101 RCDATA "payload.zip"

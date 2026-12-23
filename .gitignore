@@ -1,0 +1,7 @@
+﻿build/
+build_*/
+installer/dist_stage/
+installer/payload.zip
+*.o
+*.exe
+.qtcreator/
