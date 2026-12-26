@@ -2532,7 +2532,7 @@ Window {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.backend.isGruppasIdWaiting ? "Ожидание браузера... (Отмена)" : "Войти через Gruppas ID"
                             color: root.textColor
-                            font.pixelSize: 12.5
+                            font.pixelSize: 13
                             font.bold: true
                         }
                     }
