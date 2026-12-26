@@ -2458,7 +2458,7 @@ Window {
 
         Rectangle {
             width: 380
-            height: 280
+            height: Math.max(300, loginCol.implicitHeight + 48)
             radius: 14
             color: root.panelBg
             border.color: root.borderColor
@@ -2468,9 +2468,12 @@ Window {
             MouseArea { anchors.fill: parent }
 
             Column {
-                anchors.fill: parent
+                id: loginCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
                 anchors.margins: 24
-                spacing: 14
+                spacing: 12
 
                 Column {
                     width: parent.width
@@ -2493,6 +2496,63 @@ Window {
                             onClicked: Qt.openUrlExternally("https://gruppasrp.pp.ua/account")
                         }
                     }
+                }
+
+                Rectangle {
+                    width: parent.width
+                    height: 36
+                    radius: 8
+                    color: gidBtnMouse.pressed ? "#2E265B" : (gidBtnMouse.containsMouse ? "#252145" : root.innerInputBg)
+                    border.width: 1
+                    border.color: root.backend.isGruppasIdWaiting ? "#A855F7" : "#6366F1"
+
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 8
+
+                        Rectangle {
+                            width: 20
+                            height: 20
+                            radius: 5
+                            anchors.verticalCenter: parent.verticalCenter
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: "#7C3AED" }
+                                GradientStop { position: 1.0; color: "#4F46E5" }
+                            }
+                            Text {
+                                anchors.centerIn: parent
+                                text: "ID"
+                                color: "#FFFFFF"
+                                font.pixelSize: 10
+                                font.bold: true
+                            }
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.backend.isGruppasIdWaiting ? "Ожидание браузера... (Отмена)" : "Войти через Gruppas ID"
+                            color: root.textColor
+                            font.pixelSize: 12.5
+                            font.bold: true
+                        }
+                    }
+
+                    MouseArea {
+                        id: gidBtnMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        enabled: !root.isLoggingIn
+                        onClicked: root.backend.loginWithGruppasId()
+                    }
+                }
+
+                Row {
+                    width: parent.width
+                    spacing: 8
+                    Rectangle { width: (parent.width - orTxt.width - 16) / 2; height: 1; color: root.borderColor; anchors.verticalCenter: parent.verticalCenter }
+                    Text { id: orTxt; text: "или по нику"; color: root.subTextColor; font.pixelSize: 11 }
+                    Rectangle { width: (parent.width - orTxt.width - 16) / 2; height: 1; color: root.borderColor; anchors.verticalCenter: parent.verticalCenter }
                 }
 
                 TextField {
@@ -2567,32 +2627,6 @@ Window {
                         cursorShape: Qt.PointingHandCursor
                         enabled: !root.isLoggingIn
                         onClicked: root.submitLogin()
-                    }
-                }
-
-                Rectangle {
-                    width: parent.width
-                    height: 42
-                    radius: 8
-                    color: gidBtnMouse.pressed ? "#3730A3" : (gidBtnMouse.containsMouse ? "#4F46E5" : "#4338CA")
-                    border.width: 1
-                    border.color: "#818CF8"
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: root.backend.isGruppasIdWaiting ? "Ожидание браузера... (Отмена)" : "Войти через Gruppas ID"
-                        color: "#FFFFFF"
-                        font.pixelSize: 13
-                        font.bold: true
-                    }
-
-                    MouseArea {
-                        id: gidBtnMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        enabled: !root.isLoggingIn
-                        onClicked: root.backend.loginWithGruppasId()
                     }
                 }
             }
