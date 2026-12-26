@@ -41,6 +41,7 @@ class LauncherController : public QObject
     // Свойства пользователя и системы
     Q_PROPERTY(QString username READ username NOTIFY usernameChanged)
     Q_PROPERTY(bool isLoggedIn READ isLoggedIn NOTIFY loginStatusChanged)
+    Q_PROPERTY(bool isGruppasIdWaiting READ isGruppasIdWaiting NOTIFY gruppasIdWaitingChanged)
     Q_PROPERTY(QString skinUrl READ skinUrl NOTIFY skinInfoChanged)
     Q_PROPERTY(QString capeUrl READ capeUrl NOTIFY skinInfoChanged)
     Q_PROPERTY(QString skinModel READ skinModel NOTIFY skinInfoChanged)
@@ -139,6 +140,7 @@ public:
     QString lastImportError() const;
     bool isGameRunning() const { return m_isGameRunning; }
     QString runningInstanceName() const { return m_runningInstanceName; }
+    bool isGruppasIdWaiting() const { return m_gruppasIdWaiting; }
 
     bool hasUpdate() const;
     bool isCheckingUpdate() const;
@@ -177,6 +179,8 @@ public slots:
     void setThemeMode(const QString &mode);
 
     void login(const QString &user, const QString &pass);
+    void loginWithGruppasId();
+    void cancelGruppasIdLogin();
     void logout();
 
     void refreshAccountSkin();
@@ -254,6 +258,7 @@ signals:
 
     void loginSuccess();
     void loginFailed(const QString &reason);
+    void gruppasIdWaitingChanged();
     void skinInfoChanged();
     void skinAuthRequired(const QString &username);
     void gameStarted();
@@ -377,6 +382,9 @@ private:
     QString m_runningInstanceName;
     QProcess *m_activeGameProcess = nullptr;
     QTimer *m_gameWatchTimer = nullptr;
+    bool m_gruppasIdWaiting = false;
+    QTimer *m_gidPollTimer = nullptr;
+    QString m_gidDeviceCode;
     QString m_lastCrashInstancePath;
     QString m_lastCrashBuffer;
     QDateTime m_lastLaunchStartTime;

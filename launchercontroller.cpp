@@ -2306,8 +2306,105 @@ void LauncherController::login(const QString &user, const QString &pass)
     });
 }
 
+void LauncherController::cancelGruppasIdLogin()
+{
+    if (m_gidPollTimer) {
+        m_gidPollTimer->stop();
+    }
+    m_gidDeviceCode.clear();
+    if (m_gruppasIdWaiting) {
+        m_gruppasIdWaiting = false;
+        emit gruppasIdWaitingChanged();
+    }
+}
+
+void LauncherController::loginWithGruppasId()
+{
+    if (m_gruppasIdWaiting) {
+        cancelGruppasIdLogin();
+        return;
+    }
+
+    QNetworkRequest req(QUrl("https://gruppasrp.pp.ua/id/api.php?action=device_start"));
+    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    QSslConfiguration sslCfg = req.sslConfiguration();
+    sslCfg.setProtocol(QSsl::TlsV1_2);
+    req.setSslConfiguration(sslCfg);
+    req.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
+
+    QNetworkReply *reply = m_netManager->post(req, QByteArray("{}"));
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        reply->deleteLater();
+        const QByteArray raw = reply->readAll();
+        const QJsonDocument doc = QJsonDocument::fromJson(raw);
+        const QJsonObject obj = doc.isObject() ? doc.object() : QJsonObject();
+
+        const QString dc = obj.value("device_code").toString();
+        const QString authUrl = obj.value("auth_url").toString();
+        if (reply->error() != QNetworkReply::NoError || dc.isEmpty() || authUrl.isEmpty()) {
+            emit loginFailed("Не удалось запустить вход через Gruppas ID.");
+            return;
+        }
+
+        m_gidDeviceCode = dc;
+        m_gruppasIdWaiting = true;
+        emit gruppasIdWaitingChanged();
+        QDesktopServices::openUrl(QUrl(authUrl));
+
+        if (!m_gidPollTimer) {
+            m_gidPollTimer = new QTimer(this);
+            m_gidPollTimer->setInterval(2000);
+            connect(m_gidPollTimer, &QTimer::timeout, this, [this]() {
+                if (!m_gruppasIdWaiting || m_gidDeviceCode.isEmpty()) {
+                    m_gidPollTimer->stop();
+                    return;
+                }
+                QUrl pollUrl(QStringLiteral("https://gruppasrp.pp.ua/id/api.php"));
+                QUrlQuery q;
+                q.addQueryItem(QStringLiteral("action"), QStringLiteral("device_poll"));
+                q.addQueryItem(QStringLiteral("device_code"), m_gidDeviceCode);
+                pollUrl.setQuery(q);
+
+                QNetworkRequest pReq(pollUrl);
+                QSslConfiguration sCfg = pReq.sslConfiguration();
+                sCfg.setProtocol(QSsl::TlsV1_2);
+                pReq.setSslConfiguration(sCfg);
+                pReq.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
+
+                QNetworkReply *pRep = m_netManager->get(pReq);
+                connect(pRep, &QNetworkReply::finished, this, [this, pRep]() {
+                    pRep->deleteLater();
+                    if (!m_gruppasIdWaiting) return;
+                    const QJsonObject pObj = QJsonDocument::fromJson(pRep->readAll()).object();
+                    const QString st = pObj.value("status").toString();
+                    if (st == QLatin1String("approved")) {
+                        const QString uname = pObj.value("username").toString();
+                        cancelGruppasIdLogin();
+                        if (!uname.isEmpty()) {
+                            m_username = uname;
+                            m_sessionPassword.clear();
+                            m_isLoggedIn = true;
+                            QSettings settings("GruppasCommunity", "GruppasLauncher");
+                            settings.setValue("auth/username", m_username);
+                            emit usernameChanged();
+                            emit loginStatusChanged();
+                            emit loginSuccess();
+                            refreshAccountSkin();
+                        }
+                    } else if (st == QLatin1String("expired") || st == QLatin1String("invalid")) {
+                        cancelGruppasIdLogin();
+                        emit loginFailed("Время ожидания входа через Gruppas ID истекло.");
+                    }
+                });
+            });
+        }
+        m_gidPollTimer->start();
+    });
+}
+
 void LauncherController::logout()
 {
+    cancelGruppasIdLogin();
     m_username.clear();
     m_sessionPassword.clear();
     m_isLoggedIn = false;

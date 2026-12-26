@@ -2569,6 +2569,32 @@ Window {
                         onClicked: root.submitLogin()
                     }
                 }
+
+                Rectangle {
+                    width: parent.width
+                    height: 42
+                    radius: 8
+                    color: gidBtnMouse.pressed ? "#3730A3" : (gidBtnMouse.containsMouse ? "#4F46E5" : "#4338CA")
+                    border.width: 1
+                    border.color: "#818CF8"
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: root.backend.isGruppasIdWaiting ? "Ожидание браузера... (Отмена)" : "Войти через Gruppas ID"
+                        color: "#FFFFFF"
+                        font.pixelSize: 13
+                        font.bold: true
+                    }
+
+                    MouseArea {
+                        id: gidBtnMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        enabled: !root.isLoggingIn
+                        onClicked: root.backend.loginWithGruppasId()
+                    }
+                }
             }
         }
     }
